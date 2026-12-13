@@ -629,6 +629,7 @@ function renderGates() {
   const detail = $('gateDetail');
   const r = state.run;
   if (!r) {
+    $('gateSummary').hidden = true;
     grid.innerHTML = '<div class="mem-empty" style="grid-column:1/-1">아직 채점 기록이 없습니다. 지휘실에서 업무를 실행하면 QA·보안본부가 8개 게이트를 실제로 검사합니다.</div>';
     detail.innerHTML = '';
     $('scoreVal').textContent = '—';
@@ -637,6 +638,17 @@ function renderGates() {
   }
   const g = r.gates;
   const circ = 314;
+  const prev = state.runs.find(x => x.id !== r.runId) || null;
+  const delta = prev ? g.total - prev.gates.total : null;
+  const summary = $('gateSummary');
+  summary.hidden = false;
+  summary.innerHTML = [
+    ['토폴로지', (r.ctx.plan.topology.label || '').split(' · ')[0]],
+    ['투입', `${r.plan.totalAgents}명`],
+    ['기여', `${r.artifacts.length}건`],
+    ['학습', `${r.learned.length}건`],
+    ['이전 회차', prev ? `${prev.gates.total}점 → ${g.total}점` : '첫 실행', delta],
+  ].map(([k, v, d]) => `<div class="gs-item">${esc(k)} <b class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${esc(String(v))}</b>${d ? `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</div>`).join('');
   $('ringFg').style.strokeDashoffset = String(circ * (1 - g.total / 100));
   $('ringFg').style.stroke = g.total >= 90 ? 'var(--mint)' : g.total >= 80 ? 'var(--amber)' : 'var(--rose)';
   $('scoreVal').textContent = String(g.total);
